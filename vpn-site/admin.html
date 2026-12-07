@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a0c" />
+<meta name="robots" content="noindex, nofollow" />
+<title>VOGLIV VPN — Админ-панель</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0c; --panel:#121216; --panel2:#17171d; --line:#26262e;
+    --ink:#ececf1; --muted:#8a8a95; --dim:#5f5f6b;
+    --acc:#8b5cff; --acc2:#6f4dff;
+    --ok:#3ecf8e; --warn:#e8b23a; --bad:#ff5c6a;
+    --mono:ui-monospace,SFMono-Regular,'Cascadia Mono','Consolas',monospace;
+    --font:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;animation:none!important;transition:none!important}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  a{color:var(--acc);text-decoration:none}
+  button,input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink)}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .mono{font-family:var(--mono)}
+
+  /* login */
+  .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .login-card{width:100%;max-width:390px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 24px}
+  .logo-row{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.03em;font-size:17px;margin-bottom:22px}
+  .logo-mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,var(--acc),#4a2bd9)}
+  .logo-mark svg{width:18px;height:18px}
+  .logo-row .dot{color:var(--acc)}
+  .logo-row em{font-style:normal;font-size:10px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:3px 6px;margin-left:2px}
+  .login-card h1{font-size:21px;letter-spacing:-.03em;margin-bottom:6px}
+  .login-card > p{color:var(--muted);font-size:12.5px;margin-bottom:22px;line-height:1.5}
+  .field{display:block;margin-bottom:14px}
+  .field > span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .field input,.field select,.field textarea{
+    width:100%;background:#0d0d11;border:1px solid #2a2a33;border-radius:10px;
+    padding:11px 12px;outline:none;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--acc);box-shadow:0 0 0 2px rgba(139,92,255,.18)}
+  .field textarea{min-height:86px;resize:vertical;line-height:1.5}
+  .hint{display:block;font-size:11px;color:var(--dim);margin-top:5px}
+  .err{color:var(--bad);font-size:12.5px;margin-top:12px;min-height:17px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:10px;padding:11px 16px;background:#22222b;color:var(--ink);font-weight:700;cursor:pointer;font-size:13.5px;white-space:nowrap}
+  .btn:hover{background:#2b2b36}
+  .btn:active{transform:none}
+  .btn-primary{background:var(--acc);color:#0a0712}
+  .btn-primary:hover{background:#9b73ff}
+  .btn-danger{background:rgba(255,92,106,.12);color:#ff8a94;border:1px solid rgba(255,92,106,.3)}
+  .btn-danger:hover{background:rgba(255,92,106,.2)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .btn-ghost:hover{color:var(--ink);border-color:#3a3a45}
+  .btn-sm{padding:7px 11px;font-size:12px;border-radius:8px}
+  .btn-block{width:100%}
+  .login-card .btn{width:100%;margin-top:4px}
+  .login-foot{margin-top:18px;font-size:11.5px;color:var(--dim);text-align:center}
+  .login-foot a{color:var(--muted)}
+
+  /* app shell */
+  .adm-head{
+    position:sticky;top:0;z-index:20;background:rgba(10,10,12,.96);
+    border-bottom:1px solid var(--line);padding:12px 20px;
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  }
+  .adm-brand{font-weight:800;letter-spacing:-.03em;font-size:15px;white-space:nowrap}
+  .adm-brand .dot{color:var(--acc)}
+  .adm-brand em{font-style:normal;font-size:9.5px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:3px 6px;margin-left:6px;vertical-align:1px}
+  .tabs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 12px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:#1c1c24;border-color:#2e2e38;color:#fff}
+  .head-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+  .saved{font-size:11.5px;color:var(--dim)}
+  .saved.ok{color:var(--ok)}
+  @media(max-width:860px){
+    .adm-head{padding:10px 14px;gap:10px;row-gap:8px}
+    .tabs{order:3;flex:1 1 100%}
+    .head-right{margin-left:auto}
+    .saved{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  }
+
+  main{max-width:1080px;margin:0 auto;padding:22px 20px 80px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .page-head h1{font-size:22px;letter-spacing:-.035em}
+  .page-head p{color:var(--muted);font-size:12.5px;margin-top:4px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .panel h2{font-size:15px;letter-spacing:-.02em;margin-bottom:14px}
+  .panel h2 .muted{font-weight:500;font-size:12px;margin-left:6px}
+  .grid{display:grid;gap:14px}
+  .grid-2{grid-template-columns:1fr 1fr}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:760px){.grid-4{grid-template-columns:1fr 1fr}.grid-3,.grid-2{grid-template-columns:1fr}}
+
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px 16px}
+  .stat b{display:block;font-size:24px;letter-spacing:-.04em;line-height:1.15}
+  .stat small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+
+  .item{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:14px 15px;margin-bottom:10px}
+  .item:last-child{margin-bottom:0}
+  .item-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+  .item-id{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.02em}
+  .item-name{font-weight:700;font-size:14px}
+  .item-meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:12px;margin-bottom:10px}
+  .item-meta b{color:var(--ink);font-weight:600}
+  .item-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;letter-spacing:.02em;white-space:nowrap}
+  .chip.paid,.chip.active{background:rgba(62,207,142,.12);color:var(--ok);border:1px solid rgba(62,207,142,.28)}
+  .chip.pending{background:rgba(232,178,58,.12);color:var(--warn);border:1px solid rgba(232,178,58,.28)}
+  .chip.expired{background:rgba(255,92,106,.1);color:#ff8a94;border:1px solid rgba(255,92,106,.25)}
+  .chip.app{background:rgba(139,92,255,.12);color:#b9a8ff;border:1px solid rgba(139,92,255,.3);font-family:var(--mono)}
+  .chip.neutral{background:#1c1c24;color:var(--muted);border:1px solid var(--line)}
+
+  .code-box{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0d0d11;border:1px dashed #34343f;border-radius:9px;padding:9px 11px;margin-top:10px}
+  .code-box code{font-family:var(--mono);font-size:13px;letter-spacing:.06em;word-break:break-all}
+  .code-box button{background:transparent;border:1px solid var(--line);border-radius:7px;color:var(--muted);padding:5px 9px;font-size:11px;cursor:pointer;white-space:nowrap}
+  .code-box button:hover{color:#fff;border-color:#3a3a45}
+
+  .empty{padding:26px 16px;text-align:center;color:var(--dim);font-size:12.5px;border:1px dashed var(--line);border-radius:12px}
+  .form-grid{display:grid;gap:0 14px}
+  .form-grid.two{grid-template-columns:1fr 1fr}
+  @media(max-width:640px){.form-grid.two{grid-template-columns:1fr}}
+  .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .switch{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);margin:4px 0 14px;cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--acc)}
+  .search{width:100%;background:#0d0d11;border:1px solid #2a2a33;border-radius:10px;padding:10px 12px;margin-bottom:12px;outline:none}
+  .search:focus{border-color:var(--acc)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .toolbar .search{margin-bottom:0;flex:1;min-width:180px}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100;background:#1c1c24;border:1px solid #32323d;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 12px 34px rgba(0,0,0,.6);opacity:0;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  .toast.bad{border-color:rgba(255,92,106,.5);color:#ff9aa2}
+
+  .audit-row{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #1e1e25;font-size:12.5px}
+  .audit-row:last-child{border-bottom:none}
+  .audit-row time{color:var(--dim);font-size:11px;white-space:nowrap;font-family:var(--mono);padding-top:2px}
+  .audit-row div{color:#cfcfd7}
+  .audit-row div b{color:#fff;font-weight:600}
+  .flex-between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .divider{height:1px;background:var(--line);margin:16px 0}
+  .note{font-size:11.5px;color:var(--dim);line-height:1.55}
+  .warnbox{background:rgba(232,178,58,.07);border:1px solid rgba(232,178,58,.24);border-radius:10px;padding:11px 13px;font-size:12px;color:#e5c37a;margin-bottom:14px;line-height:1.5}
+  .nowrap{white-space:nowrap}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login" class="login-wrap">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="logo-row">
+      <span class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.4 3.2 7.9 7.5 9.5 4.3-1.6 7.5-5.1 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+      </span>
+      <span>VOGLIV<span class="dot">.</span>VPN</span><em>ADMIN</em>
+    </div>
+    <h1>Панель администратора</h1>
+    <p>Закрытый раздел. Данные клиентов, заказы и журнал действий хранятся в зашифрованном виде.</p>
+    <label class="field">
+      <span>Код доступа</span>
+      <input id="code" type="password" inputmode="text" autocomplete="current-password" placeholder="Введите код" required>
+    </label>
+    <button class="btn btn-primary" id="loginBtn" type="submit">Войти в кабинет</button>
+    <div class="err" id="loginErr"></div>
+    <div class="login-foot"><a href="index.html">← Вернуться на сайт</a></div>
+  </form>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <header class="adm-head">
+    <div class="adm-brand">VOGLIV<span class="dot">.</span>VPN<em>ADMIN</em></div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="overview">Обзор</button>
+      <button class="tab" data-tab="orders">Заказы</button>
+      <button class="tab" data-tab="clients">Клиенты</button>
+      <button class="tab" data-tab="tariffs">Тарифы</button>
+      <button class="tab" data-tab="content">Контент</button>
+      <button class="tab" data-tab="news">Новости</button>
+    </nav>
+    <div class="head-right">
+      <span class="saved" id="savedState">Данные зашифрованы</span>
+      <button class="btn btn-ghost btn-sm" id="logout">Выйти</button>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/core.js"></script>
+<script>
+(function(){
+  "use strict";
+  var VG = window.VG;
+  var state = { site:null, vault:null, key:null, tab:"overview", editTariff:null, clientQuery:"" };
+  var view = document.getElementById("view");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(v){ return VG.esc(v); }
+
+  function toast(msg, bad){
+    toastEl.textContent = msg;
+    toastEl.className = "toast show" + (bad ? " bad" : "");
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.className = "toast"; }, 2600);
+  }
+
+  function audit(action, detail){
+    state.vault.audit.unshift({ id: VG.uid("A"), at: Date.now(), action: action, detail: detail || "" });
+    if(state.vault.audit.length > 300) state.vault.audit.length = 300;
+  }
+
+  async function persist(){
+    try{
+      await VG.saveVault(state.key, state.vault);
+      var s = $("savedState");
+      if(s){ s.textContent = "Сохранено " + new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}); s.className = "saved ok"; }
+    }catch(e){
+      toast("Не удалось сохранить данные", true);
+    }
+  }
+
+  function tariffById(id){
+    var list = state.site.tariffs || [];
+    return list.find(function(t){ return t.id === id; }) || null;
+  }
+  function tariffName(o){
+    var t = tariffById(o.tariffId);
+    return o.tariffName || (t ? t.name : "—");
+  }
+  function tariffDays(o){
+    var t = tariffById(o.tariffId);
+    return o.days || (t ? t.days : 30);
+  }
+
+  function statCard(value, label){
+    return '<div class="stat"><b>' + value + '</b><small>' + label + '</small></div>';
+  }
+
+  function codeBox(code){
+    if(!code) return "";
+    return '<div class="code-box"><code>' + esc(code) + '</code>' +
+      '<button type="button" data-act="copy" data-code="' + esc(code) + '">Копировать</button></div>';
+  }
+
+  /* ---------------- OVERVIEW ---------------- */
+  function renderOverview(){
+    var v = state.vault;
+    var paid = v.orders.filter(function(o){ return o.status === "paid"; });
+    var revenue = paid.reduce(function(s,o){ return s + (Number(o.price) || 0); }, 0);
+    var now = Date.now();
+    var active = v.clients.filter(function(c){ return c.expiresAt > now; }).length;
+    var auditRows = v.audit.slice(0, 10).map(function(a){
+      return '<div class="audit-row"><time>' + VG.fmtDateTime(a.at) + '</time><div><b>' + esc(a.action) + '</b>' +
+        (a.detail ? '<br><span class="muted">' + esc(a.detail) + '</span>' : '') + '</div></div>';
+    }).join("");
+    var lastOrders = v.orders.slice(0,5).map(function(o){
+      return '<div class="item"><div class="item-row"><div><span class="item-name">' + esc(o.name) + '</span> ' +
+        '<span class="chip app">' + esc(o.app) + '</span></div>' +
+        '<span class="chip ' + (o.status === "paid" ? "paid" : "pending") + '">' + (o.status === "paid" ? "Оплачен" : "Ожидает") + '</span></div>' +
+        '<div class="item-meta"><span>' + esc(tariffName(o)) + ' · ' + (Number(o.price)||0) + ' ₽</span><span>' + VG.fmtDate(o.createdAt) + '</span></div></div>';
+    }).join("");
+
+    return '<div class="page-head"><div><h1>Обзор</h1><p>Продажи, клиенты и последние действия администратора.</p></div>' +
+      '<div class="toolbar" style="margin:0"><button class="btn btn-ghost btn-sm" data-act="backup">Скачать резервную копию</button></div></div>' +
+      '<div class="grid grid-4" style="margin-bottom:16px">' +
+        statCard(paid.length, "Всего продаж") +
+        statCard(revenue + " ₽", "Выручка") +
+        statCard(v.clients.length, "Клиентов в базе") +
+        statCard(active, "Активных подписок") +
+      '</div>' +
+      '<div class="grid grid-2">' +
+        '<div class="panel"><h2>Недавние действия</h2>' + (auditRows || '<div class="empty">Пока нет действий</div>') + '</div>' +
+        '<div class="panel"><h2>Последние заказы <span class="muted">5</span></h2>' + (lastOrders || '<div class="empty">Заказов пока нет</div>') + '</div>' +
+      '</div>';
+  }
+
+  /* ---------------- ORDERS ---------------- */
+  function renderOrders(){
+    var tariffs = state.site.tariffs || [];
+    var opts = tariffs.map(function(t){
+      return '<option value="' + esc(t.id) + '">' + esc(t.name) + ' — ' + t.price + ' ₽ / ' + t.days + ' дн.</option>';
+    }).join("");
+
+    var list = state.vault.orders.map(function(o){
+      var statusChip = o.status === "paid"
+        ? '<span class="chip paid">Оплачен</span>'
+        : '<span class="chip pending">Ожидает оплаты</span>';
+      var actions = '';
+      if(o.status !== "paid"){
+        actions += '<button class="btn btn-primary btn-sm" data-act="confirm" data-id="' + esc(o.id) + '">Подтвердить оплату</button>';
+      }
+      if(o.code){
+        actions += '<button class="btn btn-sm" data-act="copy" data-code="' + esc(o.code) + '">Копировать код</button>';
+      }
+      actions += '<button class="btn btn-danger btn-sm" data-act="del-order" data-id="' + esc(o.id) + '">Удалить</button>';
+
+      return '<div class="item">' +
+        '<div class="item-top"><span class="item-id">' + esc(o.id) + ' · ' + VG.fmtDateTime(o.createdAt) + '</span>' + statusChip + '</div>' +
+        '<div class="item-row"><div class="item-name">' + esc(o.name) + ' <span class="chip app">' + esc(o.app) + '</span></div></div>' +
+        '<div class="item-meta">' +
+          '<span>Контакт: <b>' + esc(o.contact) + '</b></span>' +
+          '<span>Тариф: <b>' + esc(tariffName(o)) + '</b></span>' +
+          '<span>Сумма: <b>' + (Number(o.price)||0) + ' ₽</b></span>' +
+          '<span>Срок: <b>' + tariffDays(o) + ' дн.</b></span>' +
+          (o.expiresAt ? '<span>До: <b>' + VG.fmtDate(o.expiresAt) + '</b></span>' : '') +
+        '</div>' +
+        codeBox(o.code) +
+        '<div class="item-actions">' + actions + '</div>' +
+      '</div>';
+    }).join("");
+
+    return '<div class="page-head"><div><h1>Заказы</h1><p>Создайте продажу, подтвердите оплату и получите код для выбранного приложения.</p></div></div>' +
+      '<div class="panel"><h2>Новый заказ</h2>' +
+        '<div class="form-grid two">' +
+          '<label class="field"><span>Имя клиента</span><input id="oName" placeholder="Иван"></label>' +
+          '<label class="field"><span>Контакт (Telegram / e-mail)</span><input id="oContact" placeholder="@username"></label>' +
+          '<label class="field"><span>Приложение</span><select id="oApp"><option value="HAPP">HAPP</option><option value="INCY">INCY</option></select></label>' +
+          '<label class="field"><span>Тариф</span><select id="oTariff">' + opts + '</select></label>' +
+          '<label class="field"><span>Статус</span><select id="oStatus"><option value="pending">Ожидает оплаты</option><option value="paid">Оплачен — выдать код</option></select></label>' +
+        '</div>' +
+        '<div class="form-actions"><button class="btn btn-primary" data-act="add-order">Добавить заказ</button></div>' +
+        '<div class="note" style="margin-top:10px">Если выбран статус «Оплачен», код для HAPP/INCY сгенерируется сразу и клиент появится в базе.</div>' +
+      '</div>' +
+      '<div class="panel"><h2>Все заказы <span class="muted">' + state.vault.orders.length + '</span></h2>' +
+        (list || '<div class="empty">Заказов пока нет. Добавьте первый заказ выше.</div>') +
+      '</div>';
+  }
+
+  /* ---------------- CLIENTS ---------------- */
+  function renderClients(){
+    var now = Date.now();
+    var list = state.vault.clients.map(function(c){
+      var active = c.expiresAt > now;
+      var withUs = VG.daysBetween(c.startedAt, now);
+      var left = active ? Math.ceil((c.expiresAt - now) / 86400000) : 0;
+      return '<div class="item client-item" data-search="' + esc((c.name+" "+c.contact+" "+(c.code||"")+" "+c.app).toLowerCase()) + '">' +
+        '<div class="item-top"><span class="item-name">' + esc(c.name) + ' <span class="chip app">' + esc(c.app) + '</span></span>' +
+        '<span class="chip ' + (active ? "active" : "expired") + '">' + (active ? "Активна" : "Истекла") + '</span></div>' +
+        '<div class="item-meta">' +
+          '<span>Контакт: <b>' + esc(c.contact) + '</b></span>' +
+          '<span>Тариф: <b>' + esc(c.tariffName || "—") + '</b></span>' +
+          '<span>Куплено: <b>' + VG.fmtDate(c.startedAt) + '</b></span>' +
+          '<span>Действует до: <b>' + VG.fmtDate(c.expiresAt) + '</b></span>' +
+          '<span>С нами: <b>' + withUs + ' ' + VG.plural(withUs, "день","дня","дней") + '</b></span>' +
+          '<span>' + (active ? 'Осталось: <b>' + left + ' дн.</b>' : '<b>Продление не активно</b>') + '</span>' +
+        '</div>' +
+        codeBox(c.code) +
+        '<div class="item-actions">' +
+          '<button class="btn btn-sm" data-act="extend" data-id="' + esc(c.id) + '">Продлить</button>' +
+          (c.code ? '<button class="btn btn-sm" data-act="copy" data-code="' + esc(c.code) + '">Копировать код</button>' : '') +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    return '<div class="page-head"><div><h1>База клиентов</h1><p>Когда приобрели, на какой срок, до какой даты и сколько дней с нами.</p></div>' +
+      '<div class="toolbar" style="margin:0"><button class="btn btn-ghost btn-sm" data-act="export-csv">Экспорт CSV</button></div></div>' +
+      '<div class="panel">' +
+        '<div class="toolbar"><input class="search" id="clientSearch" placeholder="Поиск по имени, контакту или коду" value="' + esc(state.clientQuery) + '"></div>' +
+        '<div id="clientsList">' + (list || '<div class="empty">Клиентов пока нет. Клиент появится после подтверждения оплаты заказа.</div>') + '</div>' +
+      '</div>';
+  }
+
+  /* ---------------- TARIFFS ---------------- */
+  function renderTariffs(){
+    var ed = state.editTariff;
+    var t = ed ? tariffById(ed) : null;
+    var list = (state.site.tariffs || []).map(function(x){
+      return '<div class="item">' +
+        '<div class="item-top"><span class="item-name">' + esc(x.name) +
+        (x.popular ? ' <span class="chip neutral">Популярный</span>' : '') + '</span>' +
+        '<span class="item-id">' + esc(x.id) + '</span></div>' +
+        '<div class="item-meta">' +
+          '<span>Цена: <b>' + x.price + ' ₽</b></span>' +
+          '<span>Срок: <b>' + x.days + ' дн.</b></span>' +
+          '<span>Устройства: <b>' + x.devices + '</b></span>' +
+        '</div>' +
+        '<div class="item-actions">' +
+          '<button class="btn btn-sm" data-act="edit-tariff" data-id="' + esc(x.id) + '">Изменить</button>' +
+          '<button class="btn btn-danger btn-sm" data-act="del-tariff" data-id="' + esc(x.id) + '">Удалить</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    return '<div class="page-head"><div><h1>Тарифы</h1><p>Стоимость, срок и список возможностей. Тарифы сразу появляются на сайте.</p></div></div>' +
+      '<div class="panel"><h2>' + (t ? "Редактировать тариф" : "Новый тариф") + '</h2>' +
+        '<div class="form-grid two">' +
+          '<label class="field"><span>Название</span><input id="tName" value="' + esc(t ? t.name : "") + '" placeholder="Стандарт"></label>' +
+          '<label class="field"><span>Цена, ₽</span><input id="tPrice" type="number" min="1" step="1" value="' + (t ? t.price : 20) + '"></label>' +
+          '<label class="field"><span>Срок, дней</span><input id="tDays" type="number" min="1" step="1" value="' + (t ? t.days : 30) + '"></label>' +
+          '<label class="field"><span>Устройств</span><input id="tDevices" type="number" min="1" step="1" value="' + (t ? t.devices : 1) + '"></label>' +
+        '</div>' +
+        '<label class="field"><span>Возможности (по одной в строке)</span><textarea id="tFeatures" placeholder="Безлимитный трафик">' + esc(t ? (t.features||[]).join("\n") : "Безлимитный трафик\n1 устройство\nПолитика 0 логов\nПоддержка 24/7") + '</textarea></label>' +
+        '<label class="switch"><input type="checkbox" id="tPopular"' + (t && t.popular ? " checked" : "") + '> Отметить как популярный</label>' +
+        '<div class="form-actions">' +
+          '<button class="btn btn-primary" data-act="save-tariff">' + (t ? "Сохранить изменения" : "Добавить тариф") + '</button>' +
+          (t ? '<button class="btn btn-ghost" data-act="cancel-tariff">Отмена</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="panel"><h2>Все тарифы <span class="muted">' + (state.site.tariffs||[]).length + '</span></h2>' +
+        (list || '<div class="empty">Тарифов нет. Добавьте хотя бы один.</div>') +
+      '</div>';
+  }
+
+  /* ---------------- CONTENT ---------------- */
+  function renderContent(){
+    var s = state.site;
+    return '<div class="page-head"><div><h1>Контент сайта</h1><p>Название, тексты, контакты, платёжные данные и приложения.</p></div></div>' +
+      '<form id="contentForm">' +
+      '<div class="panel"><h2>Бренд и главный экран</h2>' +
+        '<div class="form-grid two">' +
+          '<label class="field"><span>Название</span><input id="cBrand" value="' + esc(s.brand) + '"></label>' +
+          '<label class="field"><span>После точки</span><input id="cBrandSuffix" value="' + esc(s.brandSuffix) + '"></label>' +
+        '</div>' +
+        '<label class="field"><span>Плашка над заголовком (можно &lt;b&gt;)</span><input id="cBadge" value="' + esc(s.badge) + '"></label>' +
+        '<label class="field"><span>Заголовок (3 строки, каждая с новой строки)</span><textarea id="cHeroLines">' + esc((s.heroLines||[]).join("\n")) + '</textarea></label>' +
+        '<label class="field"><span>Подзаголовок</span><textarea id="cSub">' + esc(s.sub) + '</textarea></label>' +
+        '<label class="field"><span>Текст блока «Почему нас выбирают»</span><textarea id="cAbout">' + esc(s.about) + '</textarea></label>' +
+      '</div>' +
+      '<div class="panel"><h2>Контакты поддержки</h2>' +
+        '<div class="form-grid two">' +
+          '<label class="field"><span>Telegram — ссылка</span><input id="cTg" value="' + esc(s.support.tg) + '"></label>' +
+          '<label class="field"><span>Telegram — подпись</span><input id="cTgLabel" value="' + esc(s.support.tgLabel) + '"></label>' +
+          '<label class="field"><span>E-mail</span><input id="cEmail" value="' + esc(s.support.email) + '"></label>' +
+          '<label class="field"><span>Часы работы</span><input id="cHours" value="' + esc(s.support.hours) + '"></label>' +
+          '<label class="field"><span>Среднее время ответа</span><input id="cAvg" value="' + esc(s.support.avg) + '"></label>' +
+        '</div>' +
+      '</div>' +
+      '<div class="panel"><h2>Платёжные данные</h2>' +
+        '<label class="field"><span>Заголовок</span><input id="cPayTitle" value="' + esc(s.payment.title) + '"></label>' +
+        '<label class="field"><span>Реквизиты и инструкция</span><textarea id="cPayDetails" style="min-height:110px">' + esc(s.payment.details) + '</textarea></label>' +
+        '<div class="note">Этот текст показывается клиенту после оформления заявки.</div>' +
+      '</div>' +
+      '<div class="panel"><h2>Приложения HAPP и INCY</h2>' +
+        '<div class="form-grid two">' +
+          '<label class="field"><span>HAPP — название</span><input id="cHappName" value="' + esc(s.apps.happ.name) + '"></label>' +
+          '<label class="field"><span>INCY — название</span><input id="cIncyName" value="' + esc(s.apps.incy.name) + '"></label>' +
+        '</div>' +
+        '<label class="field"><span>HAPP — описание</span><textarea id="cHappDesc">' + esc(s.apps.happ.desc) + '</textarea></label>' +
+        '<label class="field"><span>INCY — описание</span><textarea id="cIncyDesc">' + esc(s.apps.incy.desc) + '</textarea></label>' +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">Сохранить контент</button></div>' +
+      '</form>';
+  }
+
+  /* ---------------- NEWS ---------------- */
+  function renderNews(){
+    var list = (state.site.news || []).slice().sort(function(a,b){ return b.createdAt - a.createdAt; }).map(function(n){
+      return '<div class="item">' +
+        '<div class="item-top"><span class="item-name">' + esc(n.title) + '</span>' +
+        (n.published ? '<span class="chip paid">Опубликовано</span>' : '<span class="chip neutral">Скрыто</span>') + '</div>' +
+        '<div class="item-meta"><span>' + VG.fmtDateTime(n.createdAt) + '</span></div>' +
+        '<div style="font-size:12.5px;color:var(--muted);white-space:pre-wrap">' + esc(n.body) + '</div>' +
+        '<div class="item-actions">' +
+          '<button class="btn btn-sm" data-act="toggle-news" data-id="' + esc(n.id) + '">' + (n.published ? "Скрыть" : "Опубликовать") + '</button>' +
+          '<button class="btn btn-danger btn-sm" data-act="del-news" data-id="' + esc(n.id) + '">Удалить</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    return '<div class="page-head"><div><h1>Новости</h1><p>Опубликованная новость показывается на главном экране сайта.</p></div></div>' +
+      '<div class="panel"><h2>Новая новость</h2>' +
+        '<label class="field"><span>Заголовок</span><input id="nTitle" placeholder="Например: новые серверы"></label>' +
+        '<label class="field"><span>Текст</span><textarea id="nBody" placeholder="Что хотите сообщить клиентам"></textarea></label>' +
+        '<label class="switch"><input type="checkbox" id="nPublished" checked> Опубликовать сразу</label>' +
+        '<button class="btn btn-primary" data-act="add-news">Добавить новость</button>' +
+      '</div>' +
+      '<div class="panel"><h2>Все новости <span class="muted">' + (state.site.news||[]).length + '</span></h2>' +
+        (list || '<div class="empty">Новостей пока нет.</div>') +
+      '</div>';
+  }
+
+  /* ---------------- RENDER ---------------- */
+  function render(){
+    if(!state.vault) return;
+    if(state.tab === "overview") view.innerHTML = renderOverview();
+    else if(state.tab === "orders") view.innerHTML = renderOrders();
+    else if(state.tab === "clients") view.innerHTML = renderClients();
+    else if(state.tab === "tariffs") view.innerHTML = renderTariffs();
+    else if(state.tab === "content") view.innerHTML = renderContent();
+    else if(state.tab === "news") view.innerHTML = renderNews();
+
+    var total = 0, active = 0, now = Date.now();
+    (state.vault.clients||[]).forEach(function(c){ total++; if(c.expiresAt > now) active++; });
+    var s = $("savedState");
+    if(s) s.textContent = "Заказов: " + state.vault.orders.length + " · Клиентов: " + total + " · Активных: " + active;
+    document.querySelectorAll(".tab").forEach(function(b){
+      b.classList.toggle("active", b.dataset.tab === state.tab);
+    });
+  }
+
+  /* ---------------- ACTIONS ---------------- */
+  async function confirmOrder(id){
+    var o = state.vault.orders.find(function(x){ return x.id === id; });
+    if(!o || o.status === "paid") return;
+    var days = tariffDays(o);
+    var now = Date.now();
+    o.status = "paid"; o.paidAt = now;
+    o.code = VG.genCode(o.app);
+    o.startedAt = now; o.expiresAt = now + days * 86400000;
+    var exists = state.vault.clients.some(function(c){ return c.orderId === o.id; });
+    if(!exists){
+      state.vault.clients.unshift({
+        id: VG.uid("CL"), orderId: o.id, name: o.name, contact: o.contact,
+        app: o.app, tariffId: o.tariffId, tariffName: tariffName(o), price: Number(o.price)||0,
+        code: o.code, startedAt: now, expiresAt: o.expiresAt, createdAt: now
+      });
+    }
+    audit("Подтверждена оплата", o.name + " · " + o.app + " · код " + o.code);
+    await persist(); render();
+    toast("Оплата подтверждена. Код " + o.code);
+  }
+
+  async function addOrder(){
+    var name = ($("oName").value || "").trim();
+    var contact = ($("oContact").value || "").trim();
+    var app = $("oApp").value;
+    var tariffId = $("oTariff").value;
+    var status = $("oStatus").value;
+    if(!name || !contact){ toast("Укажите имя и контакт", true); return; }
+    var t = tariffById(tariffId);
+    if(!t){ toast("Выберите тариф", true); return; }
+    var now = Date.now();
+    var o = {
+      id: VG.uid("ORD"), name: name, contact: contact, app: app,
+      tariffId: t.id, tariffName: t.name, price: Number(t.price)||0, days: t.days,
+      status: status, createdAt: now
+    };
+    if(status === "paid"){
+      o.paidAt = now; o.code = VG.genCode(app);
+      o.startedAt = now; o.expiresAt = now + t.days * 86400000;
+      state.vault.clients.unshift({
+        id: VG.uid("CL"), orderId: o.id, name: name, contact: contact, app: app,
+        tariffId: t.id, tariffName: t.name, price: o.price, code: o.code,
+        startedAt: now, expiresAt: o.expiresAt, createdAt: now
+      });
+      audit("Новая продажа", name + " · " + app + " · " + t.name + " · код " + o.code);
+    } else {
+      audit("Создан заказ (ожидает оплаты)", name + " · " + app + " · " + t.name);
+    }
+    state.vault.orders.unshift(o);
+    await persist(); render();
+    toast(status === "paid" ? "Заказ создан, код выдан" : "Заказ создан");
+  }
+
+  async function saveTariff(){
+    var name = ($("tName").value || "").trim();
+    var price = parseInt($("tPrice").value, 10);
+    var days = parseInt($("tDays").value, 10);
+    var devices = parseInt($("tDevices").value, 10);
+    var features = ($("tFeatures").value || "").split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+    var popular = $("tPopular").checked;
+    if(!name || !(price > 0) || !(days > 0) || !(devices > 0)){ toast("Заполните название, цену, срок и устройства", true); return; }
+    if(popular){
+      state.site.tariffs.forEach(function(t){ t.popular = false; });
+    }
+    if(state.editTariff){
+      var t = tariffById(state.editTariff);
+      if(t){ t.name = name; t.price = price; t.days = days; t.devices = devices; t.features = features; t.popular = popular; }
+      audit("Изменён тариф", name + " · " + price + " ₽");
+      state.editTariff = null;
+    } else {
+      state.site.tariffs.push({ id: VG.uid("T"), name: name, price: price, days: days, devices: devices, features: features, popular: popular });
+      audit("Добавлен тариф", name + " · " + price + " ₽");
+    }
+    VG.saveSite(state.site);
+    await persist(); render();
+    toast("Тариф сохранён");
+  }
+
+  async function saveContent(){
+    var s = state.site;
+    s.brand = ($("cBrand").value || "").trim() || "VOGLIV";
+    s.brandSuffix = ($("cBrandSuffix").value || "").trim() || "VPN";
+    s.badge = $("cBadge").value.trim();
+    s.heroLines = $("cHeroLines").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean).slice(0,3);
+    if(!s.heroLines.length) s.heroLines = ["Интернет","без границ","и слежки"];
+    s.sub = $("cSub").value.trim();
+    s.about = $("cAbout").value.trim();
+    s.support.tg = $("cTg").value.trim();
+    s.support.tgLabel = $("cTgLabel").value.trim();
+    s.support.email = $("cEmail").value.trim();
+    s.support.hours = $("cHours").value.trim();
+    s.support.avg = $("cAvg").value.trim();
+    s.payment.title = $("cPayTitle").value.trim();
+    s.payment.details = $("cPayDetails").value.trim();
+    s.apps.happ.name = $("cHappName").value.trim() || "HAPP";
+    s.apps.incy.name = $("cIncyName").value.trim() || "INCY";
+    s.apps.happ.desc = $("cHappDesc").value.trim();
+    s.apps.incy.desc = $("cIncyDesc").value.trim();
+    VG.saveSite(s);
+    audit("Обновлён контент сайта", "Название, контакты и платёжные данные");
+    await persist(); render();
+    toast("Контент сайта сохранён");
+  }
+
+  async function addNews(){
+    var title = ($("nTitle").value || "").trim();
+    var body = ($("nBody").value || "").trim();
+    if(!title || !body){ toast("Заполните заголовок и текст", true); return; }
+    state.site.news.unshift({ id: VG.uid("N"), title: title, body: body, published: $("nPublished").checked, createdAt: Date.now() });
+    VG.saveSite(state.site);
+    audit("Добавлена новость", title);
+    await persist(); render();
+    toast("Новость добавлена");
+  }
+
+  function download(filename, text, type){
+    var blob = new Blob([text], { type: type || "application/json;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function exportCsv(){
+    var rows = [["Имя","Контакт","Приложение","Тариф","Куплено","Действует до","Дней с нами","Код"]];
+    var now = Date.now();
+    state.vault.clients.forEach(function(c){
+      rows.push([c.name, c.contact, c.app, c.tariffName || "", VG.fmtDate(c.startedAt), VG.fmtDate(c.expiresAt), String(VG.daysBetween(c.startedAt, now)), c.code || ""]);
+    });
+    var csv = rows.map(function(r){ return r.map(function(v){ return '"' + String(v).replace(/"/g,'""') + '"'; }).join(";"); }).join("\r\n");
+    download("vogliv-clients.csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
+    toast("CSV-отчёт сформирован");
+  }
+
+  function backup(){
+    var data = { site: state.site, vault: state.vault, exportedAt: new Date().toISOString() };
+    download("vogliv-backup.json", JSON.stringify(data, null, 2));
+    toast("Резервная копия скачана");
+  }
+
+  /* ---------------- EVENT DELEGATION ---------------- */
+  document.addEventListener("click", async function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var act = btn.dataset.act;
+    var id = btn.dataset.id;
+
+    if(act === "copy"){
+      var code = btn.dataset.code || "";
+      try{ await navigator.clipboard.writeText(code); toast("Код скопирован"); }
+      catch(err){ toast("Не удалось скопировать", true); }
+      return;
+    }
+    if(act === "backup"){ backup(); return; }
+    if(act === "export-csv"){ exportCsv(); return; }
+    if(act === "add-order"){ await addOrder(); return; }
+    if(act === "confirm"){ await confirmOrder(id); return; }
+
+    if(act === "del-order"){
+      if(!confirm("Удалить заказ?")) return;
+      state.vault.orders = state.vault.orders.filter(function(o){ return o.id !== id; });
+      audit("Удалён заказ", id);
+      await persist(); render(); toast("Заказ удалён");
+      return;
+    }
+    if(act === "extend"){
+      var c = state.vault.clients.find(function(x){ return x.id === id; });
+      if(!c) return;
+      var t = tariffById(c.tariffId);
+      var add = t ? t.days : 30;
+      var from = Math.max(Date.now(), c.expiresAt || 0);
+      c.expiresAt = from + add * 86400000;
+      audit("Продлена подписка", c.name + " · +" + add + " дн.");
+      await persist(); render(); toast("Подписка продлена на " + add + " дн.");
+      return;
+    }
+    if(act === "edit-tariff"){ state.editTariff = id; render(); window.scrollTo({top:0,behavior:"auto"}); return; }
+    if(act === "cancel-tariff"){ state.editTariff = null; render(); return; }
+    if(act === "save-tariff"){ await saveTariff(); return; }
+    if(act === "del-tariff"){
+      if(!confirm("Удалить тариф? Он исчезнет с сайта.")) return;
+      state.site.tariffs = state.site.tariffs.filter(function(t){ return t.id !== id; });
+      VG.saveSite(state.site);
+      audit("Удалён тариф", id);
+      await persist(); render(); toast("Тариф удалён");
+      return;
+    }
+    if(act === "add-news"){ await addNews(); return; }
+    if(act === "toggle-news"){
+      var n = state.site.news.find(function(x){ return x.id === id; });
+      if(!n) return;
+      n.published = !n.published;
+      VG.saveSite(state.site);
+      audit(n.published ? "Новость опубликована" : "Новость скрыта", n.title);
+      await persist(); render(); return;
+    }
+    if(act === "del-news"){
+      if(!confirm("Удалить новость?")) return;
+      state.site.news = state.site.news.filter(function(x){ return x.id !== id; });
+      VG.saveSite(state.site);
+      audit("Удалена новость", id);
+      await persist(); render(); toast("Новость удалена");
+      return;
+    }
+  });
+
+  document.addEventListener("submit", async function(e){
+    if(e.target && e.target.id === "contentForm"){
+      e.preventDefault();
+      await saveContent();
+    }
+  });
+
+  document.addEventListener("input", function(e){
+    if(e.target && e.target.id === "clientSearch"){
+      state.clientQuery = e.target.value;
+      var q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll(".client-item").forEach(function(el){
+        el.hidden = q && el.dataset.search.indexOf(q) === -1;
+      });
+    }
+  });
+
+  document.getElementById("tabs").addEventListener("click", function(e){
+    var b = e.target.closest(".tab");
+    if(!b) return;
+    state.tab = b.dataset.tab;
+    render();
+    window.scrollTo({ top: 0, behavior: "auto" });
+  });
+
+  document.getElementById("logout").addEventListener("click", function(){
+    if(confirm("Выйти из кабинета? Понадобится снова ввести код.")) location.reload();
+  });
+
+  /* ---------------- LOGIN ---------------- */
+  document.getElementById("loginForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var errEl = $("loginErr");
+    var btn = $("loginBtn");
+    var code = $("code").value;
+    errEl.textContent = "";
+    if(!code){ errEl.textContent = "Введите код доступа"; return; }
+    btn.disabled = true; btn.textContent = "Проверка…";
+    try{
+      if(!window.crypto || !crypto.subtle){ throw new Error("nosubtle"); }
+      var ok = await VG.verifyCode(code);
+      if(!ok){
+        errEl.textContent = "Неверный код доступа";
+        $("code").value = "";
+        return;
+      }
+      var key = await VG.deriveKey(code);
+      var vault;
+      try{
+        vault = await VG.loadVault(key);
+      }catch(err){
+        errEl.textContent = "Хранилище повреждено или код не подходит";
+        return;
+      }
+      if(!vault){ vault = VG.emptyVault(); }
+      vault.orders = vault.orders || [];
+      vault.clients = vault.clients || [];
+      vault.audit = vault.audit || [];
+
+      state.site = VG.loadSite();
+      state.vault = vault;
+      state.key = key;
+      if(!localStorage.getItem(VG.VAULT_KEY)){
+        await VG.saveVault(key, vault);
+      }
+      $("login").hidden = true;
+      $("app").hidden = false;
+      render();
+    }catch(err){
+      errEl.textContent = "Ошибка: браузер не поддерживает шифрование";
+    }finally{
+      btn.disabled = false; btn.textContent = "Войти в кабинет";
+    }
+  });
+})();
+</script>
+</body>
+</html>
